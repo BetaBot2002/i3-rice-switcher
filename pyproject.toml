@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "i3-rice-switcher"
+version = "1.0.0"
+description = "Visual GTK3 & Rofi theme/rice switcher for i3wm with automatic dependency installation"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "Sinchan" }]
+keywords = ["i3", "i3wm", "rice", "theme-switcher", "polybar", "rofi", "archlinux", "gtk3"]
+classifiers = [
+    "Environment :: X11 Applications :: GTK",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Desktop Environment :: Window Managers",
+]
+
+# Runtime system requirements on Arch Linux:
+#   python-gobject, gtk3, i3-wm, rofi, polybar, picom, dunst, feh
+dependencies = []
+
+[project.scripts]
+i3-rice-switcher = "i3_rice_switcher.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

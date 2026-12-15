@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=i3 Rice Switcher
+GenericName=Theme Switcher
+Comment=Browse, preview, and switch i3wm rices with automatic package installation
+Exec=i3-rice-switcher
+Icon=i3-rice-switcher
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=i3;i3wm;rice;theme;polybar;rofi;
+StartupWMClass=I3-rice-switcher
