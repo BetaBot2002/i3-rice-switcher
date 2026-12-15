@@ -1,0 +1,11 @@
+id = "catppuccin-mocha"
+name = "Catppuccin Mocha"
+tagline = "Soothing dark indigo with mauve, sapphire & lavender accents"
+style = "Edge-to-edge top Polybar · 10px rounded · Kitty terminal · btop"
+preview = "preview.png"
+wallpaper = "wallpaper.jpg"
+colors = ["#1e1e2e", "#313244", "#45475a", "#6c7086", "#89b4fa", "#cba6f7", "#f5c2e7", "#cdd6f4"]
+
+[packages]
+pacman = ["i3-wm", "polybar", "rofi", "picom", "dunst", "kitty", "feh", "xclip", "clipmenu", "btop"]
+aur = []

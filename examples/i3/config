@@ -1,0 +1,6 @@
+# i3 configuration managed by i3-rice-switcher (Super + t)
+# Theme-specific layout, gaps, borders, and colors live in theme.conf;
+# shared hardware, scaling, dual-monitor, and keybinds live in core.conf.
+
+include ~/.config/i3/theme.conf
+include ~/.config/i3/core.conf

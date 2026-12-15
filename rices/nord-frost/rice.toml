@@ -1,0 +1,11 @@
+id = "nord-frost"
+name = "Nord Frost"
+tagline = "Arctic slate minimalism with frost-cyan underlines and sharp edges"
+style = "Sharp 0px corners · zero-blur snappy mode · underline top bar"
+preview = "preview.png"
+wallpaper = "wallpaper.jpg"
+colors = ["#2e3440", "#3b4252", "#434c5e", "#4c566a", "#81a1c1", "#88c0d0", "#8fbcbb", "#d8dee9"]
+
+[packages]
+pacman = ["i3-wm", "polybar", "rofi", "picom", "dunst", "alacritty", "feh", "xclip", "clipmenu"]
+aur = []

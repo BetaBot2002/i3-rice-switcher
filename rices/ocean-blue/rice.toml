@@ -1,0 +1,11 @@
+id = "ocean-blue"
+name = "Ocean Blue"
+tagline = "Deep midnight-navy & ice-cyan floating pill rice"
+style = "Floating pill Polybar · 12px rounded · dual_kawase blur · Alacritty"
+preview = "preview.jpg"
+wallpaper = "wallpaper.jpg"
+colors = ["#012a4a", "#013a63", "#01497c", "#014f86", "#2a6f97", "#2c7da0", "#468faf", "#61a5c2", "#89c2d9", "#a9d6e5"]
+
+[packages]
+pacman = ["i3-wm", "polybar", "rofi", "picom", "dunst", "alacritty", "feh", "xorg-xrandr", "arandr", "maim", "xclip", "clipmenu", "polkit-gnome", "nemo"]
+aur = []

@@ -1,0 +1,11 @@
+id = "tokyo-night"
+name = "Tokyo Night"
+tagline = "Midnight neon skyline with electric sky-blue & violet highlights"
+style = "Compact floating Polybar · 6px crisp corners · Alacritty · fastfetch"
+preview = "preview.png"
+wallpaper = "wallpaper.jpg"
+colors = ["#1a1b26", "#24283b", "#414868", "#565f89", "#7aa2f7", "#bb9af7", "#7dcfff", "#c0caf5"]
+
+[packages]
+pacman = ["i3-wm", "polybar", "rofi", "picom", "dunst", "alacritty", "feh", "xclip", "clipmenu", "fastfetch"]
+aur = []

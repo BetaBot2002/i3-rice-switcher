@@ -1,0 +1,11 @@
+id = "everforest-dark"
+name = "Everforest Dark"
+tagline = "Warm charcoal-forest palette with soft sage & amber highlights"
+style = "Floating pill Polybar · 12px rounded · dual_kawase blur · Alacritty"
+preview = "preview.png"
+wallpaper = "wallpaper.png"
+colors = ["#272E33", "#323D43", "#3C4841", "#475258", "#859289", "#A7C080", "#DBBC7F", "#D3C6AA"]
+
+[packages]
+pacman = ["i3-wm", "polybar", "rofi", "picom", "dunst", "alacritty", "feh", "xorg-xrandr", "arandr", "maim", "xclip", "clipmenu"]
+aur = []
