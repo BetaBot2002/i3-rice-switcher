@@ -117,6 +117,53 @@ class SwitcherTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             create_rice_bundle("dup-rice", paths=self.paths)
 
+    def test_starship_toggled_only_for_rices_that_mention_it(self) -> None:
+        plain_dir = create_rice_bundle("plain-rice", paths=self.paths)
+        star_dir = create_rice_bundle("star-rice", paths=self.paths)
+        (star_dir / "rice.toml").write_text(
+            (star_dir / "rice.toml").read_text(encoding="utf-8").replace(
+                '"feh"]',
+                '"feh", "starship"]',
+            ),
+            encoding="utf-8",
+        )
+        (star_dir / "starship.toml").write_text('format = "$directory"\n', encoding="utf-8")
+
+        rices = {r.rice_id: r for r in load_rices(self.paths, installed_pkgs=set())}
+        ok, err = apply_rice(rices["star-rice"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertTrue(ok, err)
+        self.assertTrue(self.paths.starship_enabled_file.is_file())
+        self.assertEqual(self.paths.starship_config_file.read_text(encoding="utf-8"), 'format = "$directory"\n')
+
+        ok2, err2 = apply_rice(rices["plain-rice"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertTrue(ok2, err2)
+        self.assertFalse(self.paths.starship_enabled_file.exists())
+
+        # Rollback restores previous starship state (from star-rice -> failing plain-rice, and plain-rice -> failing star-rice)
+        (self.paths.i3_dir / "config").write_text("include ~/.config/i3/theme.conf\n", encoding="utf-8")
+        apply_rice(rices["star-rice"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertTrue(self.paths.starship_enabled_file.is_file())
+        (plain_dir / "i3-theme.conf").write_text("INVALID\n", encoding="utf-8")
+        fake_proc = mock.Mock(returncode=1, stderr="syntax error", stdout="")
+        with (
+            mock.patch("i3_rice_switcher.switcher.shutil.which", return_value="/usr/bin/i3"),
+            mock.patch("i3_rice_switcher.switcher.subprocess.run", return_value=fake_proc),
+        ):
+            ok3, _ = apply_rice(rices["plain-rice"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertFalse(ok3)
+        self.assertTrue(self.paths.starship_enabled_file.is_file())
+
+        (plain_dir / "i3-theme.conf").write_text("# Valid\n", encoding="utf-8")
+        apply_rice(rices["plain-rice"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertFalse(self.paths.starship_enabled_file.exists())
+        with (
+            mock.patch("i3_rice_switcher.switcher.shutil.which", return_value="/usr/bin/i3"),
+            mock.patch("i3_rice_switcher.switcher.subprocess.run", return_value=fake_proc),
+        ):
+            ok4, _ = apply_rice(rices["star-rice"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertFalse(ok4)
+        self.assertFalse(self.paths.starship_enabled_file.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

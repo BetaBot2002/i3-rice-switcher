@@ -19,6 +19,14 @@ class AppPaths:
     current_wallpaper_file: Path
     backup_dir: Path
 
+    @property
+    def starship_enabled_file(self) -> Path:
+        return self.i3_dir / "starship-enabled"
+
+    @property
+    def starship_config_file(self) -> Path:
+        return self.config_dir / "starship.toml"
+
     @classmethod
     def from_env(cls) -> "AppPaths":
         home = Path.home()

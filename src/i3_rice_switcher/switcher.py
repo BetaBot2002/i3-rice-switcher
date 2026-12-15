@@ -109,6 +109,21 @@ def load_rices(
     return rices
 
 
+def rice_uses_starship(rice: Rice) -> bool:
+    """Return True if the rice declares starship in packages or bundles a starship.toml."""
+    if any(pkg.lower() == "starship" for pkg in rice.all_packages):
+        return True
+    return _resolve_starship_config(rice.path) is not None
+
+
+def _resolve_starship_config(rice_path: Path) -> Path | None:
+    for rel in ("starship.toml", "starship/starship.toml"):
+        candidate = rice_path / rel
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def _sync_dir(src: Path, dst: Path) -> None:
     if not src.is_dir():
         return
@@ -139,9 +154,15 @@ def _backup_live_configs(paths: AppPaths) -> None:
         live_dir = paths.config_dir / rel_dir
         if live_dir.is_dir():
             _sync_dir(live_dir, paths.backup_dir / rel_dir)
-    for extra in (paths.current_wallpaper_file, paths.current_rice_file):
+    for extra in (
+        paths.current_wallpaper_file,
+        paths.current_rice_file,
+        paths.starship_enabled_file,
+    ):
         if extra.is_file():
             _copy_file(extra, paths.backup_dir / "i3" / extra.name)
+    if paths.starship_config_file.is_file():
+        _copy_file(paths.starship_config_file, paths.backup_dir / "starship.toml")
 
 
 def _restore_live_configs(paths: AppPaths) -> None:
@@ -158,10 +179,16 @@ def _restore_live_configs(paths: AppPaths) -> None:
     for extra_name, target in (
         ("current-wallpaper", paths.current_wallpaper_file),
         ("current-rice", paths.current_rice_file),
+        ("starship-enabled", paths.starship_enabled_file),
     ):
         bak_extra = paths.backup_dir / "i3" / extra_name
         if bak_extra.is_file():
             _copy_file(bak_extra, target)
+        elif extra_name == "starship-enabled":
+            target.unlink(missing_ok=True)
+    bak_starship = paths.backup_dir / "starship.toml"
+    if bak_starship.is_file():
+        _copy_file(bak_starship, paths.starship_config_file)
 
 
 def validate_rice(
@@ -289,6 +316,15 @@ def apply_rice(
         if rice.wallpaper_path and rice.wallpaper_path.is_file():
             _copy_file(rice.wallpaper_path, resolved.current_wallpaper_file)
 
+        starship_src = _resolve_starship_config(rice.path)
+        if starship_src is not None:
+            _copy_file(starship_src, resolved.starship_config_file)
+
+        if rice_uses_starship(rice):
+            resolved.starship_enabled_file.write_text(rice.rice_id + "\n", encoding="utf-8")
+        else:
+            resolved.starship_enabled_file.unlink(missing_ok=True)
+
         resolved.current_rice_file.write_text(rice.rice_id + "\n", encoding="utf-8")
 
         i3_entry = resolved.i3_dir / "config"
@@ -386,8 +422,11 @@ def create_rice_bundle(
         if resolved.current_wallpaper_file.is_file():
             _copy_file(resolved.current_wallpaper_file, dest / "wallpaper.jpg")
             _copy_file(resolved.current_wallpaper_file, dest / "preview.jpg")
+        if resolved.starship_enabled_file.is_file() and resolved.starship_config_file.is_file():
+            _copy_file(resolved.starship_config_file, dest / "starship.toml")
         wallpaper_field = "wallpaper.jpg"
         preview_field = "preview.jpg"
+        extra_pkgs = '", "starship' if resolved.starship_enabled_file.is_file() else ""
     else:
         (dest / "i3-theme.conf").write_text(
             f"# {display_name} i3 theme\n"
@@ -413,6 +452,7 @@ def create_rice_bundle(
         )
         wallpaper_field = ""
         preview_field = ""
+        extra_pkgs = ""
 
     manifest = (
         f'id = "{rice_id}"\n'
@@ -423,7 +463,7 @@ def create_rice_bundle(
         f'wallpaper = "{wallpaper_field}"\n'
         'colors = ["#1e1e2e", "#313244", "#45475a", "#89b4fa", "#a6e3a1", "#cdd6f4"]\n\n'
         "[packages]\n"
-        'pacman = ["i3-wm", "polybar", "rofi", "picom", "dunst", "alacritty", "feh"]\n'
+        f'pacman = ["i3-wm", "polybar", "rofi", "picom", "dunst", "alacritty", "feh"{extra_pkgs}]\n'
         "aur = []\n"
     )
     (dest / "rice.toml").write_text(manifest, encoding="utf-8")
