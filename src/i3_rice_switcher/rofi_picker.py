@@ -33,10 +33,10 @@ def run_rofi_picker(paths: AppPaths | None = None) -> int:
             entries.append(label)
 
     theme_override = (
-        "window { width: 820px; } "
-        "listview { lines: 6; spacing: 8px; } "
-        "element { padding: 8px 12px; spacing: 14px; } "
-        "element-icon { size: 96px; border-radius: 6px; }"
+        "window { width: 1080px; } "
+        "listview { lines: 6; spacing: 10px; } "
+        "element { padding: 10px 14px; spacing: 16px; } "
+        "element-icon { size: 120px; border-radius: 8px; }"
     )
     proc = subprocess.run(
         [

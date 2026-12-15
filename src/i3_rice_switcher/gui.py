@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import subprocess
 import threading
@@ -11,222 +12,260 @@ from .config import AppPaths, runtime_env
 from .models import VALID_RICE_ID_RE, Rice
 from .switcher import apply_rice, create_rice_bundle, load_rices, validate_rice
 
-_APP_CSS = b"""
-window, .app-root {
-    background-color: #0d1117;
-    color: #e6edf3;
-}
-.top-bar {
-    background-color: #131922;
-    border-bottom: 1px solid #243040;
-    padding: 12px 18px;
-}
-.app-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #f0f6fc;
-}
-.app-version {
-    font-size: 11px;
-    color: #7d8590;
-    background-color: #1b2430;
-    border-radius: 6px;
-    padding: 2px 7px;
-}
-.sidebar {
-    background-color: #10151d;
-    border-right: 1px solid #243040;
-}
-.filter-bar {
-    padding: 8px 10px 4px 10px;
-}
-button.filter-btn {
-    background-image: none;
-    background-color: #161d27;
-    color: #9ba6b2;
-    border: 1px solid #253040;
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: 11px;
-    font-weight: 600;
-}
-button.filter-btn:checked {
-    background-color: #1f3347;
-    border-color: #468faf;
-    color: #d7ecff;
-}
-.rice-list {
-    background-color: transparent;
-}
-.rice-row {
-    padding: 10px 12px;
-    margin: 4px 8px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-}
-.rice-row:selected {
-    background-color: #192534;
-    border-color: #468faf;
-}
-.rice-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: #f0f6fc;
-}
-.rice-sub {
-    font-size: 11px;
-    color: #8b949e;
-}
-.badge-active {
-    background-color: #194735;
-    color: #7ee787;
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 10px;
-    font-weight: 700;
-}
-.badge-missing {
-    background-color: #473214;
-    color: #f2cc60;
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 10px;
-    font-weight: 700;
-}
-.badge-ready {
-    background-color: #1a2d40;
-    color: #79c0ff;
-    border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 10px;
-    font-weight: 700;
-}
-.detail-pane {
-    padding: 18px 24px;
-}
-.preview-frame {
-    background-color: #161b22;
-    border: 1px solid #2b3848;
-    border-radius: 10px;
-    padding: 6px;
-}
-.preview-empty {
-    color: #7d8590;
-    font-size: 13px;
-    padding: 90px 24px;
-}
-.detail-title {
-    font-size: 21px;
-    font-weight: 700;
-    color: #ffffff;
-}
-.detail-tagline {
-    font-size: 13px;
-    color: #c9d1d9;
-}
-.detail-style {
-    font-size: 11px;
-    color: #8b949e;
-}
-.section-label {
-    font-size: 11px;
-    font-weight: 700;
-    color: #8b949e;
-    margin-top: 4px;
-}
-.pkg-ok {
-    background-color: #152a23;
-    border: 1px solid #2ea043;
-    color: #7ee787;
-    border-radius: 6px;
-    padding: 3px 9px;
-    font-size: 11px;
-}
-.pkg-missing {
-    background-color: #362511;
-    border: 1px solid #d29922;
-    color: #f2cc60;
-    border-radius: 6px;
-    padding: 3px 9px;
-    font-size: 11px;
-    font-weight: 700;
-}
-.pkg-aur {
-    background-color: #291e3b;
-    border: 1px solid #8957e5;
-    color: #d2a8ff;
-    border-radius: 6px;
-    padding: 3px 9px;
-    font-size: 11px;
-}
-.status-box {
-    background-color: #131922;
-    border: 1px solid #243040;
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 11px;
-    color: #b1bac4;
-}
-.log-view, .log-view text {
-    background-color: #090d12;
-    color: #b8c4d0;
-    font-family: monospace;
-    font-size: 11px;
-}
-.log-frame {
-    border: 1px solid #243040;
-    border-radius: 8px;
-}
-button.action-secondary {
-    background-image: none;
-    background-color: #18212c;
-    color: #d0d7de;
-    border: 1px solid #2d3a4b;
-    border-radius: 7px;
-    padding: 6px 12px;
-    font-size: 12px;
-}
-button.action-secondary:hover {
-    background-color: #212d3b;
-    border-color: #468faf;
-}
-button.apply-btn {
-    background-image: none;
-    background-color: #2c7da0;
-    color: #ffffff;
-    font-weight: 700;
-    border-radius: 8px;
-    padding: 8px 20px;
-    border: 1px solid #468faf;
-}
-button.apply-btn:hover {
-    background-color: #3b8fb3;
-}
-button.apply-btn:disabled {
-    background-color: #202a36;
-    border-color: #293646;
-    color: #6e7681;
-}
-entry.search-box {
-    background-color: #0d1117;
-    color: #e6edf3;
-    border: 1px solid #2b3848;
-    border-radius: 7px;
-    padding: 5px 10px;
-    min-width: 240px;
-}
-button.swatch-btn {
-    background-image: none;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    min-width: 34px;
-    min-height: 24px;
-    padding: 0;
-}
-button.swatch-btn:hover {
-    border-color: #ffffff;
-}
-"""
+
+def _detect_ui_scale(screen) -> float:
+    """Compute physical UI scale from GTK/Xft DPI (e.g. 144 DPI -> 1.5x)."""
+    if screen is None:
+        return 1.0
+    dpi = screen.get_resolution()
+    if dpi <= 0:
+        dpi = 96.0
+    display = screen.get_display()
+    mon = display.get_primary_monitor() if display else None
+    win_scale = mon.get_scale_factor() if mon else 1
+    if win_scale > 1:
+        return 1.0
+    return max(1.0, round(dpi / 96.0, 2))
+
+
+def _sc(px: int, scale: float) -> int:
+    """Scale a pixel dimension using the detected DPI multiplier."""
+    return max(1, round(px * scale))
+
+
+def _build_css(scale: float) -> bytes:
+    """Build GTK3 stylesheet using DPI-aware `pt` fonts and scaled pixel metrics."""
+    s = lambda px: _sc(px, scale)
+    css = f"""
+    window, .app-root {{
+        background-color: #0d1117;
+        color: #e6edf3;
+    }}
+    .top-bar {{
+        background-color: #131922;
+        border-bottom: 1px solid #243040;
+        padding: {s(9)}px {s(14)}px;
+    }}
+    .app-title {{
+        font-size: 12.5pt;
+        font-weight: 700;
+        color: #f0f6fc;
+    }}
+    .app-version {{
+        font-size: 8.5pt;
+        color: #8b949e;
+        background-color: #1b2430;
+        border-radius: {s(6)}px;
+        padding: {s(2)}px {s(6)}px;
+    }}
+    .sidebar {{
+        background-color: #10151d;
+        border-right: 1px solid #243040;
+    }}
+    .filter-bar {{
+        padding: {s(8)}px {s(8)}px {s(4)}px {s(8)}px;
+    }}
+    button.filter-btn {{
+        background-image: none;
+        background-color: #161d27;
+        color: #9ba6b2;
+        border: 1px solid #253040;
+        border-radius: {s(6)}px;
+        padding: {s(4)}px {s(7)}px;
+        font-size: 8.5pt;
+        font-weight: 600;
+    }}
+    button.filter-btn:checked {{
+        background-color: #1f3347;
+        border-color: #468faf;
+        color: #d7ecff;
+    }}
+    .rice-list {{
+        background-color: transparent;
+    }}
+    .rice-row {{
+        background-color: transparent;
+        padding: {s(8)}px {s(10)}px;
+        margin: {s(3)}px {s(6)}px;
+        border-radius: {s(8)}px;
+        border: 1px solid transparent;
+    }}
+    .rice-row:hover {{
+        background-color: #17212d;
+        border-color: #304154;
+    }}
+    .rice-row:selected, .rice-row:selected:hover {{
+        background-color: #1b2a3b;
+        border-color: #468faf;
+    }}
+    .rice-name {{
+        font-size: 10pt;
+        font-weight: 700;
+        color: #f0f6fc;
+    }}
+    .rice-sub {{
+        font-size: 8.5pt;
+        color: #8b949e;
+    }}
+    .rice-row:hover .rice-sub, .rice-row:selected .rice-sub {{
+        color: #b8c4d0;
+    }}
+    .badge-active {{
+        background-color: #194735;
+        color: #7ee787;
+        border-radius: 999px;
+        padding: {s(2)}px {s(7)}px;
+        font-size: 7.5pt;
+        font-weight: 700;
+    }}
+    .badge-missing {{
+        background-color: #473214;
+        color: #f2cc60;
+        border-radius: 999px;
+        padding: {s(2)}px {s(7)}px;
+        font-size: 7.5pt;
+        font-weight: 700;
+    }}
+    .badge-ready {{
+        background-color: #1a2d40;
+        color: #79c0ff;
+        border-radius: 999px;
+        padding: {s(2)}px {s(7)}px;
+        font-size: 7.5pt;
+        font-weight: 700;
+    }}
+    .detail-pane {{
+        padding: {s(14)}px {s(16)}px;
+    }}
+    .preview-frame {{
+        background-color: #161b22;
+        border: 1px solid #2b3848;
+        border-radius: {s(10)}px;
+        padding: {s(5)}px;
+    }}
+    .preview-empty {{
+        color: #7d8590;
+        font-size: 10pt;
+    }}
+    .detail-title {{
+        font-size: 15pt;
+        font-weight: 700;
+        color: #ffffff;
+    }}
+    .detail-tagline {{
+        font-size: 10pt;
+        color: #c9d1d9;
+    }}
+    .detail-style {{
+        font-size: 8.5pt;
+        color: #8b949e;
+    }}
+    .section-label {{
+        font-size: 8pt;
+        font-weight: 700;
+        color: #8b949e;
+        margin-top: {s(2)}px;
+    }}
+    .pkg-ok {{
+        background-color: #152a23;
+        border: 1px solid #2ea043;
+        color: #7ee787;
+        border-radius: {s(6)}px;
+        padding: {s(3)}px {s(7)}px;
+        font-size: 8.5pt;
+    }}
+    .pkg-missing {{
+        background-color: #362511;
+        border: 1px solid #d29922;
+        color: #f2cc60;
+        border-radius: {s(6)}px;
+        padding: {s(3)}px {s(7)}px;
+        font-size: 8.5pt;
+        font-weight: 700;
+    }}
+    .pkg-aur {{
+        background-color: #291e3b;
+        border: 1px solid #8957e5;
+        color: #d2a8ff;
+        border-radius: {s(6)}px;
+        padding: {s(3)}px {s(7)}px;
+        font-size: 8.5pt;
+    }}
+    .footer-bar {{
+        background-color: #111720;
+        border-top: 1px solid #243040;
+        padding: {s(10)}px {s(16)}px;
+    }}
+    .status-box {{
+        background-color: #0d1117;
+        border: 1px solid #243040;
+        border-radius: {s(7)}px;
+        padding: {s(6)}px {s(10)}px;
+        font-size: 8.5pt;
+        color: #b1bac4;
+    }}
+    .log-view, .log-view text {{
+        background-color: #090d12;
+        color: #b8c4d0;
+        font-family: monospace;
+        font-size: 8.5pt;
+    }}
+    .log-frame {{
+        border: 1px solid #243040;
+        border-radius: {s(8)}px;
+    }}
+    button.action-secondary {{
+        background-image: none;
+        background-color: #18212c;
+        color: #d0d7de;
+        border: 1px solid #2d3a4b;
+        border-radius: {s(7)}px;
+        padding: {s(5)}px {s(10)}px;
+        font-size: 9pt;
+    }}
+    button.action-secondary:hover {{
+        background-color: #212d3b;
+        border-color: #468faf;
+    }}
+    button.apply-btn {{
+        background-image: none;
+        background-color: #2c7da0;
+        color: #ffffff;
+        font-size: 9.5pt;
+        font-weight: 700;
+        border-radius: {s(8)}px;
+        padding: {s(6)}px {s(14)}px;
+        border: 1px solid #468faf;
+    }}
+    button.apply-btn:hover {{
+        background-color: #3b8fb3;
+    }}
+    button.apply-btn:disabled {{
+        background-color: #202a36;
+        border-color: #293646;
+        color: #6e7681;
+    }}
+    entry.search-box {{
+        background-color: #0d1117;
+        color: #e6edf3;
+        border: 1px solid #2b3848;
+        border-radius: {s(7)}px;
+        padding: {s(4)}px {s(8)}px;
+        font-size: 9pt;
+    }}
+    button.swatch-btn {{
+        background-image: none;
+        border-radius: {s(6)}px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        min-width: {s(28)}px;
+        min-height: {s(20)}px;
+        padding: 0;
+    }}
+    button.swatch-btn:hover {{
+        border-color: #ffffff;
+    }}
+    """
+    return css.encode("utf-8")
 
 
 def _make_swatch_button(hex_color: str, on_click) -> object:
@@ -259,10 +298,59 @@ def launch_gui(paths: AppPaths | None = None) -> int:
     GLib.set_application_name(APP_TITLE)
     Gdk.set_program_class(WM_CLASS)
 
+    class PreviewCanvas(Gtk.DrawingArea):
+        """Responsive Cairo-rendered preview area with rounded corners."""
+
+        def __init__(self, scale: float) -> None:
+            super().__init__()
+            self.scale = scale
+            self.pixbuf: GdkPixbuf.Pixbuf | None = None
+            self.set_size_request(-1, _sc(195, scale))
+            self.connect("draw", self._on_draw)
+
+        def set_pixbuf(self, pixbuf: GdkPixbuf.Pixbuf | None) -> None:
+            self.pixbuf = pixbuf
+            self.queue_draw()
+
+        def _on_draw(self, _widget: Gtk.Widget, cr) -> bool:
+            alloc = self.get_allocation()
+            w, h = alloc.width, alloc.height
+            if w <= 1 or h <= 1 or self.pixbuf is None:
+                return False
+
+            pw = self.pixbuf.get_width()
+            ph = self.pixbuf.get_height()
+            if pw <= 0 or ph <= 0:
+                return False
+
+            fit = min(w / pw, h / ph)
+            draw_w = pw * fit
+            draw_h = ph * fit
+            x = (w - draw_w) / 2.0
+            y = (h - draw_h) / 2.0
+            radius = _sc(8, self.scale)
+
+            cr.new_sub_path()
+            cr.arc(x + draw_w - radius, y + radius, radius, -math.pi / 2, 0)
+            cr.arc(x + draw_w - radius, y + draw_h - radius, radius, 0, math.pi / 2)
+            cr.arc(x + radius, y + draw_h - radius, radius, math.pi / 2, math.pi)
+            cr.arc(x + radius, y + radius, radius, math.pi, 3 * math.pi / 2)
+            cr.close_path()
+            cr.clip()
+
+            cr.save()
+            cr.translate(x, y)
+            cr.scale(fit, fit)
+            Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, 0, 0)
+            cr.paint()
+            cr.restore()
+            return False
+
     class SwitcherWindow(Gtk.ApplicationWindow):
-        def __init__(self, app: Gtk.Application) -> None:
+        def __init__(self, app: Gtk.Application, scale: float) -> None:
             super().__init__(application=app, title=APP_TITLE)
-            self.set_default_size(1100, 700)
+            self.ui_scale = scale
+            self.set_default_size(_sc(920, scale), _sc(620, scale))
             self.set_icon_name("i3-rice-switcher")
 
             self.rices: list[Rice] = []
@@ -284,8 +372,11 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             self.connect("key-press-event", self._on_key_press)
             self.reload_rices()
 
+        def _s(self, px: int) -> int:
+            return _sc(px, self.ui_scale)
+
         def _build_header(self) -> Gtk.Box:
-            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=self._s(8))
             header.get_style_context().add_class("top-bar")
 
             title_lbl = Gtk.Label(label=APP_TITLE)
@@ -296,18 +387,16 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             ver_lbl.get_style_context().add_class("app-version")
             header.pack_start(ver_lbl, False, False, 0)
 
-            spacer = Gtk.Box()
-            header.pack_start(spacer, True, True, 0)
-
             self.search_entry = Gtk.SearchEntry()
-            self.search_entry.set_placeholder_text("Search themes or packages (Ctrl+F)...")
+            self.search_entry.set_placeholder_text("Search (Ctrl+F)...")
+            self.search_entry.set_width_chars(14)
             self.search_entry.get_style_context().add_class("search-box")
             self.search_entry.connect("search-changed", lambda *_: self._populate_list())
-            header.pack_start(self.search_entry, False, False, 0)
+            header.pack_start(self.search_entry, True, True, 0)
 
-            snapshot_btn = Gtk.Button(label="+ Snapshot Current")
+            snapshot_btn = Gtk.Button(label="+ Snapshot")
             snapshot_btn.get_style_context().add_class("action-secondary")
-            snapshot_btn.set_tooltip_text("Save your current live desktop configs as a new rice theme")
+            snapshot_btn.set_tooltip_text("Snapshot your current live desktop configs as a new rice theme")
             snapshot_btn.connect("clicked", self._on_snapshot_clicked)
             header.pack_start(snapshot_btn, False, False, 0)
 
@@ -319,13 +408,13 @@ def launch_gui(paths: AppPaths | None = None) -> int:
 
         def _build_sidebar(self) -> Gtk.Box:
             sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-            sidebar.set_size_request(320, -1)
+            sidebar.set_size_request(self._s(205), -1)
             sidebar.get_style_context().add_class("sidebar")
 
-            filter_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            filter_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=self._s(4))
             filter_bar.get_style_context().add_class("filter-bar")
             self._filter_buttons: dict[str, Gtk.ToggleButton] = {}
-            for key, label in (("all", "All"), ("ready", "Ready"), ("missing", "Missing Pkgs")):
+            for key, label in (("all", "All"), ("ready", "Ready"), ("missing", "Missing")):
                 btn = Gtk.ToggleButton(label=label)
                 btn.get_style_context().add_class("filter-btn")
                 btn.set_active(key == "all")
@@ -345,30 +434,31 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             return sidebar
 
         def _build_detail_pane(self) -> Gtk.Box:
-            outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            right_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             detail_scroll = Gtk.ScrolledWindow()
             detail_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
 
-            detail = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            detail = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=self._s(9))
             detail.get_style_context().add_class("detail-pane")
             detail_scroll.add(detail)
-            outer.pack_start(detail_scroll, True, True, 0)
+            right_col.pack_start(detail_scroll, True, True, 0)
 
             self.preview_frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             self.preview_frame.get_style_context().add_class("preview-frame")
-            self.preview_image = Gtk.Image()
-            self.preview_image.set_halign(Gtk.Align.CENTER)
+            self.preview_canvas = PreviewCanvas(self.ui_scale)
             self.preview_placeholder = Gtk.Label(label="No preview image bundled for this theme.")
             self.preview_placeholder.get_style_context().add_class("preview-empty")
-            self.preview_frame.pack_start(self.preview_image, True, True, 0)
+            self.preview_placeholder.set_size_request(-1, self._s(195))
+            self.preview_frame.pack_start(self.preview_canvas, True, True, 0)
             self.preview_frame.pack_start(self.preview_placeholder, True, True, 0)
             detail.pack_start(self.preview_frame, False, False, 0)
 
-            title_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            title_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=self._s(8))
             self.detail_title = Gtk.Label()
             self.detail_title.get_style_context().add_class("detail-title")
             self.detail_title.set_xalign(0)
-            title_row.pack_start(self.detail_title, False, False, 0)
+            self.detail_title.set_ellipsize(Pango.EllipsizeMode.END)
+            title_row.pack_start(self.detail_title, False, True, 0)
 
             self.detail_badge = Gtk.Label()
             self.detail_badge.set_valign(Gtk.Align.CENTER)
@@ -382,8 +472,9 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             self.validate_btn.connect("clicked", self._on_validate_clicked)
             title_row.pack_start(self.validate_btn, False, False, 0)
 
-            self.folder_btn = Gtk.Button(label="Open Folder")
+            self.folder_btn = Gtk.Button(label="Folder")
             self.folder_btn.get_style_context().add_class("action-secondary")
+            self.folder_btn.set_tooltip_text("Open this rice bundle directory")
             self.folder_btn.connect("clicked", self._on_open_folder_clicked)
             title_row.pack_start(self.folder_btn, False, False, 0)
             detail.pack_start(title_row, False, False, 0)
@@ -405,8 +496,14 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             pal_hdr.set_xalign(0)
             detail.pack_start(pal_hdr, False, False, 0)
 
-            self.palette_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-            detail.pack_start(self.palette_box, False, False, 0)
+            self.palette_flow = Gtk.FlowBox()
+            self.palette_flow.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.palette_flow.set_homogeneous(False)
+            self.palette_flow.set_min_children_per_line(1)
+            self.palette_flow.set_max_children_per_line(12)
+            self.palette_flow.set_row_spacing(self._s(5))
+            self.palette_flow.set_column_spacing(self._s(5))
+            detail.pack_start(self.palette_flow, False, False, 0)
 
             pkg_hdr = Gtk.Label(label="REQUIRED PACKAGES")
             pkg_hdr.get_style_context().add_class("section-label")
@@ -415,15 +512,17 @@ def launch_gui(paths: AppPaths | None = None) -> int:
 
             self.pkg_flow = Gtk.FlowBox()
             self.pkg_flow.set_selection_mode(Gtk.SelectionMode.NONE)
-            self.pkg_flow.set_max_children_per_line(8)
-            self.pkg_flow.set_row_spacing(6)
-            self.pkg_flow.set_column_spacing(6)
+            self.pkg_flow.set_homogeneous(False)
+            self.pkg_flow.set_min_children_per_line(1)
+            self.pkg_flow.set_max_children_per_line(12)
+            self.pkg_flow.set_row_spacing(self._s(5))
+            self.pkg_flow.set_column_spacing(self._s(5))
             detail.pack_start(self.pkg_flow, False, False, 0)
 
             self.log_revealer = Gtk.Revealer()
             self.log_revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_UP)
             log_scroll = Gtk.ScrolledWindow()
-            log_scroll.set_min_content_height(110)
+            log_scroll.set_min_content_height(self._s(95))
             log_scroll.get_style_context().add_class("log-frame")
             self.log_buffer = Gtk.TextBuffer()
             log_view = Gtk.TextView(buffer=self.log_buffer)
@@ -436,11 +535,13 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             self.log_revealer.add(log_scroll)
             detail.pack_start(self.log_revealer, False, False, 0)
 
-            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=self._s(8))
+            footer.get_style_context().add_class("footer-bar")
             self.status_label = Gtk.Label(label="Select a rice to preview and apply.")
             self.status_label.get_style_context().add_class("status-box")
             self.status_label.set_xalign(0)
-            self.status_label.set_ellipsize(Pango.EllipsizeMode.START)
+            self.status_label.set_ellipsize(Pango.EllipsizeMode.END)
+            self.status_label.set_max_width_chars(1)
             footer.pack_start(self.status_label, True, True, 0)
 
             self.logs_toggle = Gtk.ToggleButton(label="Logs")
@@ -459,8 +560,8 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             self.apply_btn.connect("clicked", self._on_apply_clicked)
             footer.pack_start(self.apply_btn, False, False, 0)
 
-            detail.pack_end(footer, False, False, 0)
-            return outer
+            right_col.pack_end(footer, False, False, 0)
+            return right_col
 
         def _on_key_press(self, _widget: Gtk.Widget, event: Gdk.EventKey) -> bool:
             ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
@@ -516,11 +617,12 @@ def launch_gui(paths: AppPaths | None = None) -> int:
                 row.rice_obj = rice  # type: ignore[attr-defined]
                 row.get_style_context().add_class("rice-row")
 
-                vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-                top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=self._s(3))
+                top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=self._s(6))
                 name_lbl = Gtk.Label(label=rice.name)
                 name_lbl.get_style_context().add_class("rice-name")
                 name_lbl.set_xalign(0)
+                name_lbl.set_ellipsize(Pango.EllipsizeMode.END)
                 top.pack_start(name_lbl, True, True, 0)
 
                 badge = Gtk.Label()
@@ -567,18 +669,16 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             self.status_label.set_text(f"Copied color {hex_color} to clipboard.")
 
         def _render_details(self, rice: Rice) -> None:
-            loaded_preview = False
+            loaded_pix = None
             if rice.preview_path and rice.preview_path.is_file():
                 try:
-                    pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(
-                        str(rice.preview_path), 660, 340, True
-                    )
-                    self.preview_image.set_from_pixbuf(pix)
-                    loaded_preview = True
+                    loaded_pix = GdkPixbuf.Pixbuf.new_from_file(str(rice.preview_path))
                 except Exception:
-                    pass
-            self.preview_image.set_visible(loaded_preview)
-            self.preview_placeholder.set_visible(not loaded_preview)
+                    loaded_pix = None
+
+            self.preview_canvas.set_pixbuf(loaded_pix)
+            self.preview_canvas.set_visible(loaded_pix is not None)
+            self.preview_placeholder.set_visible(loaded_pix is None)
 
             self.detail_title.set_text(rice.name)
             ctx = self.detail_badge.get_style_context()
@@ -597,11 +697,11 @@ def launch_gui(paths: AppPaths | None = None) -> int:
             self.detail_tagline.set_text(rice.tagline)
             self.detail_style.set_text(rice.style)
 
-            for child in self.palette_box.get_children():
-                self.palette_box.remove(child)
+            for child in self.palette_flow.get_children():
+                self.palette_flow.remove(child)
             for hex_color in rice.colors:
-                self.palette_box.pack_start(_make_swatch_button(hex_color, self._copy_hex), False, False, 0)
-            self.palette_box.show_all()
+                self.palette_flow.add(_make_swatch_button(hex_color, self._copy_hex))
+            self.palette_flow.show_all()
 
             for child in self.pkg_flow.get_children():
                 self.pkg_flow.remove(child)
@@ -675,9 +775,10 @@ def launch_gui(paths: AppPaths | None = None) -> int:
                 Gtk.ResponseType.OK,
             )
             dlg.set_default_response(Gtk.ResponseType.OK)
+            dlg.set_default_size(self._s(380), -1)
             box = dlg.get_content_area()
-            box.set_spacing(8)
-            box.set_border_width(14)
+            box.set_spacing(self._s(8))
+            box.set_border_width(self._s(12))
 
             name_entry = Gtk.Entry()
             name_entry.set_placeholder_text("Display Name (e.g. Midnight Emerald)")
@@ -698,7 +799,7 @@ def launch_gui(paths: AppPaths | None = None) -> int:
                 ("Theme ID:", id_entry),
                 ("Tagline:", tag_entry),
             ):
-                row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=self._s(4))
                 lbl = Gtk.Label(label=lbl_txt)
                 lbl.set_xalign(0)
                 row.pack_start(lbl, False, False, 0)
@@ -808,12 +909,14 @@ def launch_gui(paths: AppPaths | None = None) -> int:
                 application_id=APP_ID,
                 flags=Gio.ApplicationFlags.NON_UNIQUE,
             )
+            self.ui_scale = 1.0
 
         def do_startup(self) -> None:
             Gtk.Application.do_startup(self)
-            provider = Gtk.CssProvider()
-            provider.load_from_data(_APP_CSS)
             screen = Gdk.Screen.get_default()
+            self.ui_scale = _detect_ui_scale(screen)
+            provider = Gtk.CssProvider()
+            provider.load_from_data(_build_css(self.ui_scale))
             if screen is not None:
                 Gtk.StyleContext.add_provider_for_screen(
                     screen,
@@ -824,9 +927,10 @@ def launch_gui(paths: AppPaths | None = None) -> int:
         def do_activate(self) -> None:
             win = self.props.active_window
             if not win:
-                win = SwitcherWindow(self)
+                win = SwitcherWindow(self, scale=self.ui_scale)
             win.show_all()
-            win.preview_placeholder.set_visible(not win.preview_image.get_visible())
+            win.preview_canvas.set_visible(win.preview_canvas.pixbuf is not None)
+            win.preview_placeholder.set_visible(win.preview_canvas.pixbuf is None)
             win.present()
 
     app = SwitcherApplication()
