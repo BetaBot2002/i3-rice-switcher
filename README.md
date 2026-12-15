@@ -35,7 +35,7 @@ A **GTK3 + Rofi visual theme/rice switcher for i3wm** on Arch Linux that bundles
 ## Quick Start
 
 ```bash
-git clone https://github.com/<your-username>/i3-rice-switcher.git
+git clone https://github.com/BetaBot2002/i3-rice-switcher.git
 cd i3-rice-switcher
 ./install.sh
 ```

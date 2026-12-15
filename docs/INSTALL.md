@@ -28,7 +28,7 @@ sudo pacman -S --needed \
 Clone the repository and run the installer:
 
 ```bash
-git clone https://github.com/<your-username>/i3-rice-switcher.git
+git clone https://github.com/BetaBot2002/i3-rice-switcher.git
 cd i3-rice-switcher
 ./install.sh
 ```
