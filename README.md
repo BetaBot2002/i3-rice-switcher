@@ -59,8 +59,8 @@ i3-msg restart
 
 | Shortcut | Action |
 | --- | --- |
-| `Super + t` | Open GTK3 Rice Switcher window |
-| `Super + Shift + t` | Open Rofi thumbnail quick-switcher |
+| `Super + t` | Open Rofi thumbnail quick-switcher |
+| `Super + Shift + t` | Open full GTK3 Rice Switcher app |
 | `Super + /` | Show live searchable keybinding cheatsheet |
 | `Super + c` | Clipboard history (`clipmenu` + Rofi) |
 | **Polybar ``** | Left-click for GUI switcher · Right-click for Rofi picker |

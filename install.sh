@@ -69,8 +69,16 @@ EOF
 chmod +x "$BIN_DIR/i3-rice-switcher"
 
 cp "$ROOT_DIR/data/i3-rice-switcher.svg" "$ICONS_DIR/i3-rice-switcher.svg"
-sed "s|^Exec=.*|Exec=$BIN_DIR/i3-rice-switcher|" \
+sed -e "s|^Exec=.*|Exec=$BIN_DIR/i3-rice-switcher|" \
+    -e "s|^TryExec=.*|TryExec=$BIN_DIR/i3-rice-switcher|" \
     "$ROOT_DIR/data/i3-rice-switcher.desktop" > "$APPS_DIR/i3-rice-switcher.desktop"
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" >/dev/null 2>&1 || true
+fi
 
 if [[ "$INSTALL_RICES" -eq 1 ]]; then
     echo "==> Installing starter rices into $RICES_DIR..."

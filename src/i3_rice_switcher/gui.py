@@ -263,7 +263,7 @@ def launch_gui(paths: AppPaths | None = None) -> int:
         def __init__(self, app: Gtk.Application) -> None:
             super().__init__(application=app, title=APP_TITLE)
             self.set_default_size(1100, 700)
-            self.set_position(Gtk.WindowPosition.CENTER)
+            self.set_icon_name("i3-rice-switcher")
 
             self.rices: list[Rice] = []
             self.selected_rice: Rice | None = None

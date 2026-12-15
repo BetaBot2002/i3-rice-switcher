@@ -62,19 +62,18 @@ include ~/.config/i3/theme.conf
 include ~/.config/i3/core.conf
 ```
 
-3. Add switcher bindings and the floating window rule to `~/.config/i3/core.conf`:
+3. Add switcher bindings to `~/.config/i3/core.conf`:
 
 ```ini
 # Launchers
-bindsym $mod+t exec --no-startup-id ~/.local/bin/i3-rice-switcher
-bindsym $mod+Shift+t exec --no-startup-id ~/.local/bin/i3-rice-switcher --rofi
-
-# Center the GTK3 switcher cleanly
-for_window [class="I3-rice-switcher"] floating enable, move position center
+bindsym $mod+t exec --no-startup-id ~/.local/bin/i3-rice-switcher --rofi
+bindsym $mod+Shift+t exec --no-startup-id ~/.local/bin/i3-rice-switcher
 
 # Let themes define $rice_term and $rice_lock
 bindsym $mod+Return exec --no-startup-id $rice_term
 ```
+
+*(The GTK3 UI opens as a normal tiled i3 window by default. If you prefer floating mode, add `for_window [class="I3-rice-switcher"] floating enable, move position center`.)*
 
 4. Ensure your autostart runs compositor & wallpaper/Polybar reloads on `exec_always`:
 
@@ -94,14 +93,14 @@ exec_always --no-startup-id ~/.config/i3/scripts/monitors.sh
 
 ## 4. Daily Usage
 
-### Visual Switcher (`Super + t`)
+### Visual Switcher (`Super + Shift + t` or App Launcher)
 - Browse all themes on the left sidebar; filter by **All**, **Ready**, or **Missing Pkgs**, or press **`Ctrl + F`** to search by name, style, or package.
 - Click any **Color Palette swatch** to copy its hex value (`#RRGGBB`) to your clipboard.
 - Click **Validate** to verify `i3`, `polybar`, `rofi`, and shell syntax before applying.
 - Click **Apply Rice** (or **Install N Pkg & Apply** if dependencies are missing). An automatic backup of your previous configs is taken before switching—if validation fails, your previous setup is restored automatically.
 - Click **+ Snapshot Current** in the top bar anytime to package your currently active desktop configs into a brand new rice bundle.
 
-### Rofi Quick-Picker (`Super + Shift + t`)
+### Rofi Quick-Picker (`Super + t`)
 - Launches a compact searchable Rofi menu with scaled rice preview thumbnails.
 - Press `Enter` on any entry to install missing packages (if any) and switch immediately.
 
@@ -143,5 +142,5 @@ Pass `--purge-rices` to remove `~/.config/i3-rices` as well.
 
 ### Common Issues
 - **`pkexec` fails with "No authentication agent found":** Start `/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &` or run `i3-rice-switcher apply <id>` from a terminal (which uses `sudo`).
-- **Switcher opens tiled instead of floating:** Confirm `for_window [class="I3-rice-switcher"] floating enable, move position center` is in `core.conf` and reload i3 (`Mod+Shift+r`).
+- **Window layout:** The GTK3 switcher tiles cleanly as a full i3 window by default; add `for_window [class="I3-rice-switcher"] floating enable, move position center` in `core.conf` only if you want floating mode.
 - **Custom fonts look small or oversized on 150% DPI displays:** Ensure `xsettingsd.conf` inside the rice keeps `Xft/DPI 147456` (`144 * 1024`) and `rofi/config.rasi` uses `dpi: 144;`.
