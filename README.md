@@ -23,7 +23,7 @@ A **GTK3 + Rofi visual theme/rice switcher for i3wm** on Arch Linux that bundles
 
 | ID | Preview | Style | Extra Packages |
 | --- | --- | --- | --- |
-| `ocean-blue` | ![Ocean Blue](rices/ocean-blue/preview.jpg) | Midnight-navy & ice-cyan floating pill bar, blur, 12px corners | Core set |
+| `ocean-blue` | ![Ocean Blue](rices/ocean-blue/preview.png) | Midnight-navy & ice-cyan floating pill bar, blur, 12px corners | Core set |
 | `everforest-dark` | ![Everforest Dark](rices/everforest-dark/preview.png) | Warm charcoal-forest sage & amber highlights | Core set |
 | `catppuccin-mocha` | ![Catppuccin Mocha](rices/catppuccin-mocha/preview.png) | Soothing pastel mauve/sapphire, Kitty terminal | `btop` |
 | `tokyo-night` | ![Tokyo Night](rices/tokyo-night/preview.png) | Midnight neon skyline with electric blue & violet | `fastfetch` |
