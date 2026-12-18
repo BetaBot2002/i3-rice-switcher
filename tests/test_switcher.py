@@ -164,6 +164,80 @@ class SwitcherTests(unittest.TestCase):
         self.assertFalse(ok4)
         self.assertFalse(self.paths.starship_enabled_file.exists())
 
+    def test_full_environment_overlays_restored_and_rolled_back(self) -> None:
+        # Seed pre-existing user GTK config & plain rice with Polybar
+        user_gtk = self.paths.config_dir / "gtk-3.0"
+        user_gtk.mkdir(parents=True, exist_ok=True)
+        (user_gtk / "settings.ini").write_text("user-base-gtk\n", encoding="utf-8")
+
+        plain_dir = create_rice_bundle("plain-polybar", paths=self.paths)
+        (plain_dir / "polybar").mkdir(parents=True, exist_ok=True)
+        (plain_dir / "polybar" / "launch.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+
+        # Create a full-shell rice (no polybar, custom config/glyph, gtk-3.0, fonts, icons, scripts, i3-post, shell, Xresources)
+        shell_dir = create_rice_bundle("full-shell", paths=self.paths)
+        (shell_dir / "gtk-3.0").mkdir(parents=True, exist_ok=True)
+        (shell_dir / "gtk-3.0" / "settings.ini").write_text("glyph-gtk\n", encoding="utf-8")
+        (shell_dir / "config" / "glyph").mkdir(parents=True, exist_ok=True)
+        (shell_dir / "config" / "glyph" / "prefs.json").write_text('{"ok": true}\n', encoding="utf-8")
+        (shell_dir / "fonts").mkdir(parents=True, exist_ok=True)
+        (shell_dir / "fonts" / "Doto.ttf").write_text("font-bytes\n", encoding="utf-8")
+        (shell_dir / "icons" / "glyph-dot").mkdir(parents=True, exist_ok=True)
+        (shell_dir / "icons" / "glyph-dot" / "index.theme").write_text("[Icon Theme]\n", encoding="utf-8")
+        (shell_dir / "scripts").mkdir(parents=True, exist_ok=True)
+        (shell_dir / "scripts" / "panel.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+        (shell_dir / "i3-post.conf").write_text("bindsym $mod+n exec echo quick\n", encoding="utf-8")
+        (shell_dir / "Xresources").write_text("Xcursor.theme: glyph-dot\n", encoding="utf-8")
+        (shell_dir / "shell.sh").write_text("export GLYPH_SHELL=1\n", encoding="utf-8")
+
+        rices = {r.rice_id: r for r in load_rices(self.paths, installed_pkgs=set())}
+
+        # 1. Apply plain polybar rice
+        ok, err = apply_rice(rices["plain-polybar"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertTrue(ok, err)
+        self.assertTrue((self.paths.config_dir / "polybar" / "launch.sh").is_file())
+        self.assertEqual((user_gtk / "settings.ini").read_text(), "user-base-gtk\n")
+
+        # 2. Switch to full-shell rice: polybar removed, overlays installed, post/Xresources/shell set
+        ok2, err2 = apply_rice(rices["full-shell"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertTrue(ok2, err2)
+        self.assertFalse((self.paths.config_dir / "polybar").exists())
+        self.assertEqual((user_gtk / "settings.ini").read_text(), "glyph-gtk\n")
+        self.assertTrue((self.paths.config_dir / "glyph" / "prefs.json").is_file())
+        self.assertTrue((self.paths.fonts_dir / "i3-rice-full-shell" / "Doto.ttf").is_file())
+        self.assertTrue((self.paths.icons_dir / "glyph-dot" / "index.theme").is_file())
+        self.assertTrue((self.paths.i3_scripts_dir / "panel.sh").is_file())
+        self.assertIn("bindsym $mod+n", self.paths.i3_post_file.read_text())
+        self.assertIn("glyph-dot", self.paths.xresources_theme_file.read_text())
+        self.assertIn("GLYPH_SHELL=1", self.paths.shell_env_file.read_text())
+
+        # 3. Switch back to plain-polybar: base gtk-3.0 restored, glyph/fonts/icons/scripts removed, polybar restored
+        ok3, err3 = apply_rice(rices["plain-polybar"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertTrue(ok3, err3)
+        self.assertTrue((self.paths.config_dir / "polybar" / "launch.sh").is_file())
+        self.assertEqual((user_gtk / "settings.ini").read_text(), "user-base-gtk\n")
+        self.assertFalse((self.paths.config_dir / "glyph").exists())
+        self.assertFalse((self.paths.fonts_dir / "i3-rice-full-shell").exists())
+        self.assertFalse((self.paths.icons_dir / "glyph-dot").exists())
+        self.assertFalse(self.paths.i3_scripts_dir.exists())
+        self.assertNotIn("bindsym $mod+n", self.paths.i3_post_file.read_text())
+        self.assertNotIn("glyph-dot", self.paths.xresources_theme_file.read_text())
+        self.assertNotIn("GLYPH_SHELL=1", self.paths.shell_env_file.read_text())
+
+        # 4. Rollback preserves plain-polybar if full-shell fails i3 -C
+        (self.paths.i3_dir / "config").write_text("include ~/.config/i3/theme.conf\n", encoding="utf-8")
+        fake_proc = mock.Mock(returncode=1, stderr="bad post conf", stdout="")
+        with (
+            mock.patch("i3_rice_switcher.switcher.shutil.which", return_value="/usr/bin/i3"),
+            mock.patch("i3_rice_switcher.switcher.subprocess.run", return_value=fake_proc),
+        ):
+            ok4, _ = apply_rice(rices["full-shell"], paths=self.paths, reload_session=False, install_deps=False)
+        self.assertFalse(ok4)
+        self.assertTrue((self.paths.config_dir / "polybar" / "launch.sh").is_file())
+        self.assertEqual((user_gtk / "settings.ini").read_text(), "user-base-gtk\n")
+        self.assertFalse((self.paths.config_dir / "glyph").exists())
+        self.assertFalse((self.paths.fonts_dir / "i3-rice-full-shell").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

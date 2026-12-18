@@ -20,12 +20,60 @@ class AppPaths:
     backup_dir: Path
 
     @property
+    def home_dir(self) -> Path:
+        if self.config_dir == Path.home() / ".config":
+            return Path.home()
+        return self.config_dir.parent
+
+    @property
+    def data_dir(self) -> Path:
+        if self.config_dir == Path.home() / ".config":
+            return Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+        return self.config_dir.parent / "share"
+
+    @property
+    def fonts_dir(self) -> Path:
+        return self.data_dir / "fonts"
+
+    @property
+    def icons_dir(self) -> Path:
+        return self.data_dir / "icons"
+
+    @property
+    def i3_post_file(self) -> Path:
+        return self.i3_dir / "theme-post.conf"
+
+    @property
+    def i3_scripts_dir(self) -> Path:
+        return self.i3_dir / "rice-scripts"
+
+    @property
+    def xresources_theme_file(self) -> Path:
+        return self.i3_dir / "theme.Xresources"
+
+    @property
+    def shell_env_file(self) -> Path:
+        return self.i3_dir / "rice-shell.sh"
+
+    @property
     def starship_enabled_file(self) -> Path:
         return self.i3_dir / "starship-enabled"
 
     @property
     def starship_config_file(self) -> Path:
         return self.config_dir / "starship.toml"
+
+    @property
+    def state_dir(self) -> Path:
+        return self.cache_dir / "i3-rice-switcher"
+
+    @property
+    def base_overlays_dir(self) -> Path:
+        return self.state_dir / "base-overlays"
+
+    @property
+    def managed_state_file(self) -> Path:
+        return self.state_dir / "managed-state.json"
 
     @classmethod
     def from_env(cls) -> "AppPaths":

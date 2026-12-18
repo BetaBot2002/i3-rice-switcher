@@ -106,6 +106,7 @@ if [[ "$SETUP_I3" -eq 1 ]]; then
     fi
     cp "$ROOT_DIR/examples/i3/config" "$I3_DIR/config"
     cp "$ROOT_DIR/examples/i3/core.conf" "$I3_DIR/core.conf"
+    touch "$I3_DIR/theme-post.conf"
     cp "$ROOT_DIR/examples/i3/scripts/"* "$I3_DIR/scripts/"
     chmod +x "$I3_DIR/scripts/"*.sh
 

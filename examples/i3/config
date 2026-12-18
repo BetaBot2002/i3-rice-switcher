@@ -4,3 +4,4 @@
 
 include ~/.config/i3/theme.conf
 include ~/.config/i3/core.conf
+include ~/.config/i3/theme-post.conf

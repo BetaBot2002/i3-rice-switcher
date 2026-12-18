@@ -26,6 +26,9 @@ class Rice:
     missing_pacman: list[str]
     missing_aur: list[str]
     is_active: bool
+    stop_processes: list[str] = field(default_factory=list)
+    stop_patterns: list[str] = field(default_factory=list)
+    has_polybar: bool = True
 
     @property
     def all_packages(self) -> list[str]:

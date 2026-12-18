@@ -14,7 +14,7 @@ A **GTK3 + Rofi visual theme/rice switcher for i3wm** on Arch Linux that bundles
   - **1-click `+ Snapshot Current`** dialog to save your current desktop tweaks as a reusable rice
   - Built-in bundle validation (`i3 -C`, `polybar`, `rofi`, `bash -n`) and automatic rollback if validation fails
 - **Instant Rofi Quick-Picker (`i3-rice-switcher --rofi`):** Searchable menu with preview thumbnails (`Super + Shift + t`).
-- **Modular Config Split:** Keeps your hardware, HiDPI scaling, dual-monitor logic, and shared shortcuts in `~/.config/i3/core.conf`, while themes swap cleanly via `~/.config/i3/theme.conf`.
+- **Modular Full-Environment Switching:** Keeps your hardware, HiDPI scaling, dual-monitor logic, and core shortcuts in `~/.config/i3/core.conf`, while swapping everything per rice — `i3` (`theme.conf` + `theme-post.conf`), `polybar` (or custom GTK/Conky shells via `config/<app>/` + `hooks/`), `rofi`, `picom`, `dunst`, `alacritty`/`kitty`, `gtk-3.0`/`gtk-4.0`, `fonts`/`icons`, `Xresources`, `xsettingsd`, `starship`/shell overrides, and wallpaper — with clean base restoration and process teardown when switching between rices.
 - **Automatic Package Resolution:** Checks installed packages via `pacman -Qq`; installs missing official packages via `pkexec` (polkit GUI) / `sudo` and AUR packages via `yay` or `paru` **before** touching live configs.
 
 ---
