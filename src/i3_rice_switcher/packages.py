@@ -118,7 +118,7 @@ def install_missing_packages(rice: Rice, log_cb: LogCallback | None = None) -> t
             term = find_terminal_runner()
             if not term:
                 return False, f"No terminal found to run {helper} for: {', '.join(missing_aur)}"
-            cmd = [*term, helper, "-S", "--needed", "--noconfirm", *missing_aur]
+            cmd = [*term, helper, "-S", "--needed", *missing_aur]
         ok, err = _run_streaming(cmd, log_cb)
         if not ok:
             return False, f"AUR installation failed:\n{err}"
