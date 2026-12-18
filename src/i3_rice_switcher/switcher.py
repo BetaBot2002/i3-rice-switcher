@@ -534,6 +534,14 @@ def _reload_session(
         )
 
     if shutil.which("i3-msg"):
+        # Clear any per-workspace gap overrides left by the previous rice before restarting
+        for side in ("inner", "outer", "top", "bottom", "left", "right"):
+            subprocess.run(
+                ["i3-msg", f"gaps {side} all set 0"],
+                env=env,
+                capture_output=True,
+                check=False,
+            )
         restart = subprocess.run(
             ["i3-msg", "restart"],
             env=env,
